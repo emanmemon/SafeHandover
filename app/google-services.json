@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "85736539433",
+    "project_id": "safehandover-a5ea3",
+    "storage_bucket": "safehandover-a5ea3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:85736539433:android:ffdb199842e3890efae338",
+        "android_client_info": {
+          "package_name": "com.safehandover.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD0BAjDgJ0xgGhT86afLTyB2BSOoGKDvkQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

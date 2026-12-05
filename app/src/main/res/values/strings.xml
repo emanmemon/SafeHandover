@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">SafeHandover</string>
+    <!-- Put your Google Maps API key here (Maps SDK for Android) -->
+    <string name="google_maps_key">YOUR_GOOGLE_MAPS_API_KEY</string>
+</resources>

@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myRole() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
+    function isAdmin() { return signedIn() && myRole() == 'admin'; }
+    function isStaff() { return signedIn() && myRole() == 'staff'; }
+
+    match /users/{uid} {
+      // Prototype: signed-in users may read profiles (needed to find a guardian by email).
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.active == true;
+      allow update: if isAdmin() ||
+        (request.auth.uid == uid &&
+         request.resource.data.role == resource.data.role &&
+         request.resource.data.active == resource.data.active);
+    }
+
+    match /schools/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /children/{id} {
+      allow read: if signedIn() && (resource.data.parentId == request.auth.uid || isStaff() || isAdmin());
+      allow create: if signedIn() && request.resource.data.parentId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.parentId == request.auth.uid;
+    }
+
+    match /authorizations/{id} {
+      allow read: if signedIn() && (resource.data.parentId == request.auth.uid ||
+                                    resource.data.guardianId == request.auth.uid ||
+                                    isStaff() || isAdmin());
+      allow create: if signedIn() && request.resource.data.parentId == request.auth.uid;
+      allow update: if signedIn() && resource.data.parentId == request.auth.uid;
+    }
+
+    match /pickupRequests/{id} {
+      allow read: if signedIn() && (resource.data.parentId == request.auth.uid ||
+                                    resource.data.guardianId == request.auth.uid ||
+                                    isStaff() || isAdmin());
+      allow create: if signedIn() && request.resource.data.parentId == request.auth.uid
+                    && request.resource.data.status == 'PENDING';
+      allow update: if isStaff()
+        // parent may only cancel
+        || (signedIn() && resource.data.parentId == request.auth.uid
+            && request.resource.data.status == 'CANCELLED'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedBy', 'updatedAt']))
+        // guardian may only create the OTP on an approved request
+        || (signedIn() && resource.data.guardianId == request.auth.uid
+            && resource.data.status == 'APPROVED'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['otp', 'otpExpiry', 'otpUsed']));
+    }
+
+    match /incidents/{id} {
+      allow create: if signedIn() && request.resource.data.reporterId == request.auth.uid;
+      allow read: if isStaff() || isAdmin() ||
+                     (signedIn() && (resource.data.parentId == request.auth.uid ||
+                                     resource.data.reporterId == request.auth.uid));
+      allow update: if isStaff() || isAdmin();
+    }
+
+    match /auditLogs/{id} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if isAdmin();
+    }
+
+    match /notifications/{id} {
+      allow create: if signedIn();
+      allow read, update: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /journeys/{id} {
+      allow read: if signedIn() && (resource.data.parentId == request.auth.uid ||
+                                    resource.data.guardianId == request.auth.uid ||
+                                    isStaff() || isAdmin());
+      allow write: if signedIn() && request.resource.data.guardianId == request.auth.uid;
+    }
+  }
+}
